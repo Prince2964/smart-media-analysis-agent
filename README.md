@@ -1,3 +1,21 @@
+## Vercel frontend and Render backend
+
+Deployment configuration is included in `frontend/vercel.json` and `render.yaml`.
+
+1. Create a Render Blueprint from this repository. Keep the repository root as the service root. It installs `backend/requirements-lock.txt` and runs one Uvicorn worker on `$PORT`.
+2. Supply the prompted Azure endpoints and keys privately in Render. Copy the corresponding values from your private `backend/.env`; never add secrets to Git or Vercel. `FRONTEND_ORIGINS` must contain the exact Vercel site origin, without a path (comma-separated if more than one).
+3. Import the repository into Vercel with Root Directory `frontend`. Set `VITE_API_BASE_URL` to `https://YOUR-RENDER-SERVICE.onrender.com/api`, then deploy. This variable is public and must contain only the backend URL.
+4. Update Render's `FRONTEND_ORIGINS` to the resulting Vercel origin and redeploy. If the backend URL changes, update Vercel's variable and rebuild.
+5. Check `/api/health`, then test an upload, a saved report, video seeking, search, and a question from the deployed frontend.
+
+The Blueprint enables `REPORT_STORAGE_MODE=azure`: report JSON is stored under `reports/` in the existing private Azure container. Uploaded media remains under `media/`. Local development defaults to `REPORT_STORAGE_MODE=local`. To copy existing local reports to Azure, run `python -m backend.migrate_reports` from the repository root with your private backend configuration available. The migration retains local files and skips existing cloud records.
+
+This remains a shared library without user login: visitors to the deployed backend can access its reports. The frontend calls Render directly for uploads and media, rather than proxying large videos through Vercel.
+
+The Blueprint uses Render's free plan and does not provision a paid disk. Free services sleep when idle and have cold starts. Completed reports persist in Azure, but active analysis tasks still run in process memory and cannot resume after a restart or redeploy. Keep one worker and one instance; a durable queue is needed before scaling. Azure API usage is still billed by Azure. Video analysis may take several minutes. No uptime or job-resumption guarantee is provided by this prototype.
+
+References: https://render.com/docs/blueprint-spec, https://render.com/docs/free, https://vercel.com/docs/frameworks/frontend/vite
+
 # Smart Media Analysis Agent
 
 An Azure-powered media analysis project for AI-103. Upload a video or image, or provide a supported public video link, to produce a concise report and ask questions with evidence citations.
