@@ -1,0 +1,47 @@
+services:
+  - type: web
+    name: smart-media-analysis-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/requirements-lock.txt
+    startCommand: python -m uvicorn backend.main:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: BACKEND_LOAD_ENV
+        value: "false"
+      - key: PROCESSING_MODE
+        value: azure-media
+      - key: STORAGE_MODE
+        value: azure
+      - key: REPORT_STORAGE_MODE
+        value: azure
+      - key: AZURE_AUTH_MODE
+        value: api-key
+      - key: MEDIA_GUARDRAILS
+        value: azure
+      - key: FRONTEND_ORIGINS
+        sync: false
+      - key: AZURE_STORAGE_ACCOUNT_URL
+        sync: false
+      - key: AZURE_STORAGE_CONTAINER
+        sync: false
+      - key: AZURE_STORAGE_CONNECTION_STRING
+        sync: false
+      - key: CONTENT_UNDERSTANDING_ENDPOINT
+        sync: false
+      - key: CONTENT_UNDERSTANDING_KEY
+        sync: false
+      - key: AZURE_SEARCH_ENDPOINT
+        sync: false
+      - key: AZURE_SEARCH_INDEX
+        sync: false
+      - key: AZURE_SEARCH_KEY
+        sync: false
+      - key: REPORT_MODEL_ENDPOINT
+        sync: false
+      - key: REPORT_MODEL_DEPLOYMENT
+        sync: false
+      - key: REPORT_MODEL_KEY
+        sync: false

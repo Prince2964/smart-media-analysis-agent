@@ -4,6 +4,7 @@ import os
 import re
 from fastapi import Header
 from fastapi.responses import StreamingResponse
+from fastapi.middleware.cors import CORSMiddleware
 from .config import load_backend_env
 from .auth import key_mode
 from time import perf_counter
@@ -38,7 +39,7 @@ search_store: SearchStore | None = None
 async def lifespan(app):
     global storage, search_store, storage_verified
     load_backend_env()
-    jobs.update(load_jobs())
+    jobs.update(await asyncio.to_thread(load_jobs))
     if os.getenv('AZURE_SEARCH_ENDPOINT'):
         search_store = SearchStore()
         await asyncio.to_thread(search_store.ensure_index)
@@ -70,7 +71,12 @@ async def lifespan(app):
             search_store.credential.close()
         search_store = None
 
-app = FastAPI(title='Smart Media Analysis Agent — local mock API', lifespan=lifespan)
+load_backend_env()
+app = FastAPI(title='Smart Media Analysis Agent', lifespan=lifespan)
+app.add_middleware(CORSMiddleware,
+    allow_origins=[origin.strip().rstrip('/') for origin in os.getenv('FRONTEND_ORIGINS', 'http://127.0.0.1:5173,http://127.0.0.1:5174').split(',') if origin.strip()],
+    allow_methods=['GET', 'POST'], allow_headers=['Content-Type', 'Range'],
+    expose_headers=['Content-Range', 'Accept-Ranges', 'Content-Length'])
 
 @contextmanager
 def timed_phase(job, key, label):
@@ -206,7 +212,7 @@ def report_library():
                         'source_type': j.source_type, 'summary': j.document.summary[:240],
                         'topics': j.document.topics[:6], 'is_mock': j.document.is_mock}
                        for j in saved.values() if j.status == 'complete' and j.document],
-            'scope': 'local-shared'}
+            'scope': 'azure-shared' if os.getenv('REPORT_STORAGE_MODE') == 'azure' else 'local-shared'}
 
 @app.post('/api/demo', status_code=202)
 async def demo(request: DemoRequest):
